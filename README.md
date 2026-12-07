@@ -19,13 +19,13 @@ The following requirements are needed by this module:
 
 - <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) (>= 1.9)
 
-- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (>=4.20.0)
+- <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) (5.7.0)
 
 ## Providers
 
 The following providers are used by this module:
 
-- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (>=4.20.0)
+- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (5.7.0)
 
 ## Required Inputs
 
@@ -178,8 +178,8 @@ Description: n/a
 
 The following resources are used by this module:
 
-- [azurerm_network_interface.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/network_interface) (resource)
-- [azurerm_resource_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/resource_group) (data source)
+- [azurerm_network_interface.this](https://registry.terraform.io/providers/hashicorp/azurerm/5.7.0/docs/resources/network_interface) (resource)
+- [azurerm_resource_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/5.7.0/docs/data-sources/resource_group) (data source)
 
 ## Usage
 
@@ -199,8 +199,44 @@ module "example" {
 The minimal usage for the module is as follows:
 
 ```hcl
-module "template" {
-    source = "../.."
+resource "azurerm_resource_group" "this" {
+  name     = "rg-nic-basic-example"
+  location = "North Europe"
+}
+
+resource "azurerm_virtual_network" "this" {
+  name                = "vnet-basic-example"
+  address_space       = ["10.0.0.0/16"]
+  location            = azurerm_resource_group.this.location
+  resource_group_name = azurerm_resource_group.this.name
+
+  depends_on = [azurerm_resource_group.this]
+}
+
+resource "azurerm_subnet" "this" {
+  name                 = "subnet-basic-example"
+  resource_group_name  = azurerm_resource_group.this.name
+  virtual_network_name = azurerm_virtual_network.this.name
+  address_prefixes     = ["10.0.1.0/24"]
+
+  depends_on = [azurerm_virtual_network.this]
+}
+
+module "network_interface" {
+  depends_on = [azurerm_resource_group.this, azurerm_subnet.this]
+  source = "../.."
+  
+  name                = "nic-basic-example"
+  resource_group_name = azurerm_resource_group.this.name
+  location           = azurerm_resource_group.this.location
+
+  ip_configurations = [
+    {
+      name      = "primary"
+      subnet_id = azurerm_subnet.this.id
+      primary   = true
+    }
+  ]
 }
 ```
 ## Contributing
